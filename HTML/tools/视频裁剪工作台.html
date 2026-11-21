@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>视频裁剪工作台 · FFmpeg 命令生成器</title>
+<title>视频裁剪工作台 · 浏览器导出与 FFmpeg 命令</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSI4IiB5MT0iNCIgeDI9IjU4IiB5Mj0iNjIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjMmU2ZmFlIi8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiM1YWE4ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2ZmUzYTUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik0yMyAxMnYyOWgyOU0xMiAyM2gyOXYyOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDUxMDFhIiBzdHJva2Utd2lkdGg9IjUuNSIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIvPjwvc3ZnPg==">
 <style>
   :root{
@@ -75,7 +75,7 @@
   .modeSeg button:hover{color:var(--fg2)}
   .modeSeg button.on{background:var(--panel3);border-color:var(--line2);color:var(--fg);box-shadow:0 2px 8px rgba(0,0,0,.35)}
   body.mode-fast .modeSeg button[data-mode="fast"].on{color:var(--ok);border-color:rgba(111,227,165,.3)}
-  body.mode-edit .modeSeg button[data-mode="edit"].on{color:var(--accent);border-color:rgba(90,168,255,.32)}
+  .modeSeg button.on:not([data-mode="fast"]){color:var(--accent);border-color:rgba(90,168,255,.32)}
 
   .sceneWrap{display:flex;align-items:center;gap:6px;flex:none}
   .sceneWrap label{font-size:10.5px;color:var(--fg3);white-space:nowrap}
@@ -94,6 +94,7 @@
   .iconBtn:hover:not(:disabled){border-color:var(--line2);color:var(--fg);background:var(--panel3)}
   .iconBtn:disabled{opacity:.32}
   #btnInspector{display:none}
+  body.no-src #btnHelp{margin-left:auto}
 
   /* ---------- workbench ---------- */
   #workbench{
@@ -101,11 +102,8 @@
     grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr) auto;
     gap:12px;padding:12px 16px 10px;
   }
-  body.no-src #workbench{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  body.no-src #inspector{display:none}
-  body.no-src #film{cursor:default}
-  body.no-src #tlBody{border-style:dashed;background:rgba(8,13,19,.5)}
-  body.no-src #btnInspector{display:none}
+  body.no-src #workbench{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  body.no-src :is(#fileChip,#modeSeg,.sceneWrap,#btnUndo,#btnRedo,#btnInspector,#inspector,#timelinePane,#summary){display:none}
   #previewPane{min-width:0;min-height:0;display:flex;flex-direction:column}
   #previewCard{
     flex:1 1 0;min-height:0;display:flex;background:var(--panel);
@@ -191,24 +189,32 @@
 
   /* ---------- drop ---------- */
   #drop{
-    flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-    border:1.5px dashed var(--line2);border-radius:14px;cursor:pointer;text-align:center;padding:30px;
+    flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;overflow:auto;
+    border:1.5px dashed var(--line2);border-radius:14px;padding:24px;
     background:
       radial-gradient(520px 280px at 50% 30%,rgba(45,104,160,.13),transparent 70%),
       rgba(10,16,23,.6);
-    transition:.16s;
   }
-  #drop:hover,#drop.hot{border-color:var(--accent);background-color:rgba(16,27,39,.8)}
-  #drop .dropIcon{
-    width:54px;height:54px;border-radius:16px;display:grid;place-items:center;margin-bottom:4px;
-    background:linear-gradient(145deg,rgba(90,168,255,.16),rgba(111,227,165,.08));
-    border:1px solid rgba(90,168,255,.28);color:var(--accent);font-size:23px;
+  #startGuide{width:min(100%,440px);margin:auto 0;padding:4px 0}
+  #guideTitle{margin:0 0 16px;font-size:clamp(20px,4vw,26px);font-weight:680;line-height:1.25}
+  #guideModes{display:grid;gap:4px}
+  #guideModes button{
+    display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:2px 12px;text-align:left;
+    padding:11px 14px;border:1px solid transparent;border-radius:9px;
+    color:var(--fg);background:transparent;transition:background .15s,border-color .15s;
   }
-  #drop .big{font-size:18px;font-weight:650;letter-spacing:.2px}
-  #drop .small{font-size:12.5px;color:var(--fg3);max-width:470px;line-height:1.7}
-  #drop .small b{color:var(--fg2);font-weight:600}
-  #drop .keys{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:11px;color:var(--fg3);margin-top:10px}
-  #fileHint{font:10.5px/1 var(--mono);color:var(--fg3);margin-top:14px;opacity:.72}
+  #guideModes button::before{content:"";grid-row:span 2;width:12px;height:12px;border:1px solid var(--fg3);border-radius:50%}
+  #guideModes button:hover:not(:disabled){background:var(--panel3)}
+  #guideModes button.on{background:var(--accent-dim);border-color:rgba(90,168,255,.35)}
+  #guideModes button.on::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--panel)}
+  #guideModes button:disabled{opacity:.52}
+  #guideModes strong{font-size:13px;font-weight:650}
+  #guideModes small{font-size:11.5px;color:var(--fg2);line-height:1.45}
+  #guideUnavailable{margin:8px 0 0;font-size:11.5px;color:var(--warn)}
+  .guideAction{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:16px}
+  #btnOpenVideo{min-height:40px;padding:0 18px;flex:none}
+  .guideAction span{font-size:11.5px;color:var(--fg2)}
+  #drop .keys{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--fg2);margin-top:14px}
 
   /* ---------- inspector ---------- */
   #inspector{
@@ -268,7 +274,7 @@
   .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .numbox{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:0 7px;height:31px;min-width:0}
   .numbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(90,168,255,.14)}
-  .numbox span{font-size:10px;color:var(--fg3);flex:none}
+  .numbox :is(span,label){font-size:10px;color:var(--fg3);flex:none}
   .numbox input{flex:1;min-width:0;width:100%;height:100%;background:transparent;border:0;outline:0;color:var(--fg);font:11.5px/1 var(--mono);padding:0;text-align:right;appearance:textfield}
   .numbox input::-webkit-outer-spin-button,.numbox input::-webkit-inner-spin-button{appearance:none;margin:0}
   input[type=text].inp,input[type=number].inp,select.inp{
@@ -356,7 +362,7 @@
   .tstep:disabled{opacity:.35;cursor:not-allowed}
   .tfield input:disabled{opacity:.45;cursor:not-allowed}
 
-  #tlWrap{position:relative;user-select:none}
+  #tlWrap{position:relative;user-select:none;touch-action:none}
   #tlRuler{position:relative;height:15px;margin:0 0 3px;color:var(--fg3);cursor:ew-resize;touch-action:none}
   #tlRuler .tick{position:absolute;top:0;font:9px/1 var(--mono);transform:translateX(-50%);white-space:nowrap;opacity:.8}
   #tlRuler .tick::after{content:"";position:absolute;left:50%;top:12px;width:1px;height:4px;background:var(--line2)}
@@ -372,6 +378,7 @@
   }
   #film{position:absolute;inset:0;display:flex;background:#060a0f;cursor:crosshair}
   #film canvas{flex:1 1 0;min-width:0;height:100%;object-fit:cover;display:block;pointer-events:none;opacity:.92}
+  #film.refreshing canvas{visibility:hidden}
   #film .ph{
     flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;
     color:#2b3a49;font:9px/1 var(--mono);border-right:1px solid rgba(255,255,255,.025);
@@ -396,7 +403,7 @@
   #tlGrip:hover{background:rgba(18,36,54,.95);border-color:var(--accent)}
   #tlGrip.grabbing{cursor:grabbing}
   #thIn,#thOut{
-    position:absolute;top:0;bottom:0;width:18px;margin-left:-9px;z-index:5;cursor:ew-resize;
+    position:absolute;top:0;bottom:0;width:18px;transform:translateX(-50%);z-index:5;cursor:ew-resize;
     display:flex;align-items:center;justify-content:center;touch-action:none;
   }
   #thIn::before,#thOut::before{
@@ -416,11 +423,26 @@
     background:var(--ok);box-shadow:0 0 0 2px rgba(6,17,28,.6),0 0 8px rgba(111,227,165,.5);
   }
   #tlTip{
-    position:absolute;top:6px;z-index:9;transform:translateX(-50%);pointer-events:none;opacity:0;
+    position:absolute;bottom:6px;z-index:9;transform:translateX(-50%);pointer-events:none;opacity:0;
     font:9.5px/1 var(--mono);padding:4px 6px;border-radius:5px;background:#0b131c;
     border:1px solid var(--accent);color:var(--fg);white-space:nowrap;transition:opacity .1s;
   }
   #tlTip.on{opacity:1}
+  #tlNavigation{display:flex;gap:10px;align-items:center;margin-top:5px}
+  #tlOverview{position:relative;flex:1;min-width:0;height:30px;touch-action:none;user-select:none;border-radius:6px}
+  #tlOverview.zoomed{cursor:grab}
+  #tlOverview.grabbing{cursor:grabbing}
+  .tlOverviewTrack{
+    position:absolute;inset:8px 0;overflow:hidden;border-radius:5px;
+    background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2);pointer-events:none;
+  }
+  #tlOverviewSelection,#tlViewport,#tlOverviewHead{position:absolute;top:0;bottom:0}
+  #tlOverviewSelection{background:rgba(90,168,255,.19)}
+  #tlViewport{min-width:6px;border:1px solid var(--accent);border-radius:4px;background:rgba(90,168,255,.19)}
+  #tlOverviewHead{width:2px;background:var(--ok);transform:translateX(-50%)}
+  #tlZoom{display:flex;gap:4px;flex:none}
+  #tlZoom .btn{height:28px;min-width:30px;padding:0 8px}
+  #tlZoomOut,#tlZoomIn{font-size:15px}
 
   .srcInfo{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font:10.5px/1.5 var(--mono);margin-bottom:8px}
   .srcInfo i{font-style:normal;color:var(--fg3);white-space:nowrap}
@@ -467,6 +489,9 @@
   }
   #btnDrawer:hover{border-color:var(--accent);color:var(--fg);background:var(--panel3)}
   .sumRight{margin-left:auto;display:flex;align-items:center;gap:7px}
+  #browserStatus{flex:1 0 100%;margin:0;color:var(--fg2);overflow-wrap:anywhere}
+  #browserStatus.bad{color:var(--bad)}
+  #browserProgress{width:84px;height:8px;accent-color:var(--accent)}
 
   /* ---------- drawer ---------- */
   #drawerBackdrop{
@@ -556,7 +581,7 @@
     #workbench{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
     #inspector{
       position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(400px,94vw);
-      background:var(--panel);border-left:1px solid var(--line2);padding:12px;gap:9px;
+      background:var(--panel);border-left:1px solid var(--line2);padding:12px;gap:9px;scroll-padding-top:42px;
       transform:translateX(103%);transition:transform .22s cubic-bezier(.2,.8,.25,1);
       box-shadow:-20px 0 50px rgba(0,0,0,.45);
     }
@@ -568,12 +593,9 @@
     .modeSeg button{padding:6px 12px}
     #presetSel{max-width:130px}
   }
-  @media (max-width:760px){
+  @media (max-width:900px){
     #topbar{padding:8px 10px;gap:7px;flex-wrap:wrap}
-    .brand .txt{display:none}
-    .logo{width:30px;height:30px}
-    .filechip{max-width:none;flex:1;min-width:120px;order:1}
-    .filechip .fname{max-width:120px}
+    .filechip{max-width:none;flex:1;min-width:76px;order:1}
     .tbGrow{display:none}
     .modeSeg{order:3;width:100%;padding:3px}
     .modeSeg button{flex:1;align-items:center;flex-direction:row;justify-content:center;gap:5px;padding:7px 6px}
@@ -585,7 +607,14 @@
     #btnInspector{order:2}
     #btnUndo,#btnRedo{order:2}
     #topbar .iconBtn{width:30px;height:30px}
+  }
+  @media (max-width:760px){
+    .brand .txt{display:none}
+    body.no-src .brand .txt{display:block}
+    .logo{width:30px;height:30px}
+    .filechip .fname{max-width:120px}
     #workbench{padding:8px;gap:8px}
+    #drop{padding:16px}
     #previewCard{border-radius:11px}
     #stageFit{padding:10px}
     #floatBar{top:8px;right:8px;gap:1px;padding:3px}
@@ -598,6 +627,9 @@
     #tlen{width:48px!important}
     .tstep{display:none}
     #tlBody{height:58px}
+    #tlOverview{height:36px}
+    .tlOverviewTrack{inset:10px 0}
+    #tlZoom .btn{height:36px;min-width:36px}
     #summary{padding:7px 10px;gap:7px;min-height:46px}
     .sumSpecs{display:none}
     #sumWarn{margin-left:auto}
@@ -608,7 +640,6 @@
     body.drawer-open #drawer{transform:none}
     #inspector{top:auto;left:0;right:0;bottom:0;width:100%;height:min(82vh,700px);border-left:0;border-top:1px solid var(--line2);border-radius:14px 14px 0 0;transform:translateY(103%);padding:10px}
     body.inspector-open #inspector{transform:none}
-    #btnInspClose{position:absolute;top:8px;right:10px;z-index:3}
     #helpPop{top:54px;right:8px;width:calc(100vw - 16px)}
     #toast{bottom:58px;right:10px}
   }
@@ -616,6 +647,9 @@
     .platRow{flex-direction:column;align-items:stretch;gap:6px}
     .platRow .lbl{margin:0}
     .platRow .seg button{flex:1 1 calc(50% - 4px);height:28px}
+  }
+  @media (pointer:coarse){
+    #thIn,#thOut{width:30px}
   }
   @media (max-height:760px) and (min-width:1041px){
     body{overflow:auto}
@@ -634,7 +668,7 @@
   <header id="topbar">
     <div class="brand">
       <div class="logo">✂</div>
-      <div class="txt"><b>视频裁剪工作台</b><span>可视化裁剪 · FFmpeg 命令</span></div>
+      <div class="txt"><b>视频裁剪工作台</b><span>浏览器导出 · FFmpeg 命令</span></div>
     </div>
     <button id="fileChip" class="filechip" title="打开或替换视频">
       <span class="dot"></span>
@@ -644,10 +678,11 @@
     </button>
     <input type="file" id="fileInput" accept="video/*,.mkv,.ts,.mpeg,.mpg,.avi,.flv,.vob,.m4v,.webm,.mov,.mp4" hidden>
     <div class="modeSeg" id="modeSeg" role="group" aria-label="工作模式">
-      <button data-mode="fast" title="复制流：只改起止时间，不重编码"><b>快速剪切</b><small>零损耗 · 秒出</small></button>
-      <button data-mode="edit" class="on" title="重编码：可裁剪、旋转、缩放"><b>精确编辑</b><small>可改画面</small></button>
+      <button data-mode="fast" title="生成 FFmpeg 复制流命令"><b>快速剪切</b><small>FFmpeg · 复制流</small></button>
+      <button data-mode="edit" class="on" title="生成 FFmpeg 重编码命令"><b>精确编辑</b><small>FFmpeg · 重编码</small></button>
+      <button data-mode="browser" title="用 WebCodecs 在浏览器内编码并保存"><b>浏览器导出</b><small>直接保存</small></button>
     </div>
-    <div class="sceneWrap">
+    <div class="sceneWrap" id="sceneWrap">
       <label for="presetSel">方案</label>
       <select id="presetSel" title="场景方案会覆盖导出设置，不碰已选的片段与裁剪">
         <option value="custom">自定义</option>
@@ -660,19 +695,28 @@
     <div class="tbGrow"></div>
     <button id="btnUndo" class="iconBtn" title="撤销 (⌘Z)" aria-label="撤销" disabled>↶</button>
     <button id="btnRedo" class="iconBtn" title="重做 (⇧⌘Z)" aria-label="重做" disabled>↷</button>
-    <button id="btnInspector" class="iconBtn" title="打开设置" aria-label="打开设置">☰</button>
+    <button id="btnInspector" class="iconBtn" title="打开设置" aria-label="打开设置" aria-controls="inspector" aria-expanded="false">☰</button>
     <button id="btnHelp" class="iconBtn" title="快捷键与帮助" aria-label="帮助">?</button>
   </header>
 
   <main id="workbench">
     <section id="previewPane" aria-label="视频预览">
-      <div id="drop" role="button" tabindex="0" aria-label="选择或拖入视频文件">
-        <div class="dropIcon">⇪</div>
-        <div class="big">把视频拖进来 · 或点击选择</div>
-        <div class="small">mp4 / mov / mkv / webm / ts 都行。画面只在本机解码，<b>不上传</b>；命令复制到终端自己跑。</div>
-        <div class="keys"><span class="kbd">空格</span> 播放 <span class="kbd">I</span>/<span class="kbd">O</span> 入点/出点 <span class="kbd" id="kbdUndoHint">⌘Z</span> 撤销</div>
-        <div id="fileHint">全程本地处理 · 无依赖 · 单文件</div>
-      </div>
+      <section id="drop" aria-labelledby="guideTitle">
+        <div id="startGuide">
+          <h1 id="guideTitle">选择剪辑模式</h1>
+          <div id="guideModes" role="group" aria-labelledby="guideTitle">
+            <button type="button" data-mode="browser"><strong>浏览器导出</strong><small>直接保存视频，支持裁剪、旋转和缩放</small></button>
+            <button type="button" data-mode="fast"><strong>快速剪切</strong><small>生成 FFmpeg 复制流命令，画质无损，切点贴关键帧</small></button>
+            <button type="button" data-mode="edit"><strong>精确编辑</strong><small>生成 FFmpeg 重编码命令，可指定编码器和封装</small></button>
+          </div>
+          <p id="guideUnavailable" hidden>当前环境不可用浏览器导出，可以使用 FFmpeg 模式。</p>
+          <div class="guideAction">
+            <button type="button" id="btnOpenVideo" class="btn pri">选择视频</button>
+            <span>也可直接拖入。视频只在本机处理。</span>
+          </div>
+          <div class="keys"><span class="kbd">空格</span> 播放 <span class="kbd">I</span>/<span class="kbd">O</span> 入点/出点 <span class="kbd" id="kbdUndoHint">⌘Z</span> 撤销</div>
+        </div>
+      </section>
 
       <div id="previewCard" hidden>
         <div id="stageFit">
@@ -693,7 +737,7 @@
           <div id="noPreviewNote" hidden>
             <div class="npIcon">▣</div>
             <b>没有画面预览</b>
-            <span>浏览器解不了这个编码，或读不到画面信息。在「信息 → 手动源参数」填宽高与时长，裁剪、时间轴和命令照常可用。</span>
+            <span>浏览器无法预览此文件。在「信息 → 手动源参数」填写宽高与时长后可继续编辑；浏览器导出仍需 WebCodecs 支持源编码。</span>
             <button class="btn sm" id="btnNoPreviewFix">填写源参数</button>
           </div>
 
@@ -760,7 +804,7 @@
 
           <div class="row" style="margin-top:10px">
             <label class="check"><input type="checkbox" id="noTrim"> 整段保留</label>
-            <label class="check" style="margin-left:auto"><input type="checkbox" id="accurate"> <span id="accurateLabel">帧精确</span></label>
+            <label class="check" id="accurateWrap" style="margin-left:auto"><input type="checkbox" id="accurate"> <span id="accurateLabel">帧精确</span></label>
           </div>
 
           <details class="adv" id="advTransform">
@@ -789,16 +833,16 @@
                     <button data-h="1080" class="on">1080</button><button data-h="720">720</button><button data-h="480">480</button>
                   </div>
                   <div class="grid2">
-                    <div class="numbox" id="swWrap"><span>宽</span><input type="number" id="sw" min="16" step="2" value="1920"></div>
-                    <div class="numbox" id="shWrap"><span id="shLabel">高</span><input type="number" id="sh" min="16" step="2" value="1080"></div>
+                    <div class="numbox" id="swWrap"><span>宽</span><input type="number" id="sw" min="16" step="2" value="1920" aria-label="输出宽度"></div>
+                    <div class="numbox" id="shWrap"><label id="shLabel" for="sh">高</label><input type="number" id="sh" min="16" step="2" value="1080"></div>
                   </div>
                   <label class="check" id="upscaleWrap" style="margin-top:5px"><input type="checkbox" id="upscale"> 允许放大</label>
                 </div>
               </div>
               <div class="fld">
-                <div class="flabel">帧率</div>
+                <label class="flabel" for="fps">帧率</label>
                 <input class="inp" type="text" id="fps" placeholder="留空跟随源，如 30 / 60000/1001" inputmode="text">
-                <div class="hint">「长边限制」输出 <span style="font-family:var(--mono)">scale</span> 且不放大；帧率填数字或分数。</div>
+                <div class="hint">帧率可填数字或分数，留空时保留源帧率。</div>
               </div>
             </div>
           </details>
@@ -821,7 +865,7 @@
           </div>
 
           <div class="fld" id="encFld">
-            <div class="flabel"><span>视频编码器</span><span class="fextra" id="hwBadge">CPU</span></div>
+            <div class="flabel"><label for="enc">视频编码器</label><span class="fextra" id="hwBadge">CPU</span></div>
             <select class="inp" id="enc"></select>
             <div class="hint" id="encDesc"></div>
           </div>
@@ -860,12 +904,12 @@
             </div>
           </div>
 
-          <div class="fld">
+          <div class="fld" id="ffmpegFormat">
             <div class="grid2">
-              <div><div class="flabel">封装</div><select class="inp" id="cont">
+              <div><label class="flabel" for="cont">封装</label><select class="inp" id="cont">
                 <option>mp4</option><option>mov</option><option>mkv</option><option>webm</option><option>m4v</option><option>ts</option>
               </select></div>
-              <div><div class="flabel">音频</div><select class="inp" id="acodec">
+              <div><label class="flabel" for="acodec">音频</label><select class="inp" id="acodec">
                 <option value="copy" selected>复制（零损耗）</option>
                 <option value="aac320">AAC 320k</option>
                 <option value="aac192">AAC 192k</option>
@@ -877,12 +921,29 @@
             </div>
           </div>
 
+          <div id="browserFields" hidden>
+            <div class="fld">
+              <label class="flabel" for="browserFormat">输出格式</label>
+              <select class="inp" id="browserFormat">
+                <option value="avc">MP4 · H.264 + AAC</option>
+                <option value="hevc">MP4 · HEVC + AAC</option>
+                <option value="vp9">WebM · VP9 + Opus</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label class="flabel" for="browserBitrate">视频码率</label>
+              <input class="inp" type="text" id="browserBitrate" placeholder="自动，如需指定可填 6000k 或 6m">
+            </div>
+            <label class="check"><input type="checkbox" id="browserMute"> 去掉音频</label>
+            <div class="hint">导出主视频和主音轨，画面方向直接写入视频帧。首次导出需联网加载封装库。</div>
+          </div>
+
           <div class="fld">
-            <div class="flabel">输出文件名</div>
+            <label class="flabel" for="outName">输出文件名</label>
             <input class="inp" type="text" id="outName" spellcheck="false">
           </div>
 
-          <details class="adv">
+          <details class="adv" id="ffmpegAdvanced">
             <summary>更多输出选项</summary>
             <div class="advBody">
               <div class="fld">
@@ -921,22 +982,24 @@
             <summary>手动源参数（浏览器解不了时）</summary>
             <div class="advBody">
               <div class="grid2" style="margin-bottom:6px">
-                <div class="numbox"><span>宽</span><input type="number" id="mW" min="2" step="2"></div>
-                <div class="numbox"><span>高</span><input type="number" id="mH" min="2" step="2"></div>
+                <div class="numbox"><span>宽</span><input type="number" id="mW" min="2" step="2" aria-label="源画面宽度"></div>
+                <div class="numbox"><span>高</span><input type="number" id="mH" min="2" step="2" aria-label="源画面高度"></div>
               </div>
               <div class="row">
-                <input class="inp" type="text" id="mDur" placeholder="时长，如 90 或 1:30" style="flex:1">
+                <input class="inp" type="text" id="mDur" aria-label="源视频时长" placeholder="时长，如 90 或 1:30" style="flex:1">
                 <button class="btn pri" id="btnManual">应用</button>
               </div>
-              <div class="hint">HEVC / ProRes 等浏览器不支持的编码，可以只靠宽高和时长生成命令；预览区会是黑底。</div>
+              <div class="hint">填写宽高和时长后，可以继续选段和调整裁剪范围。</div>
             </div>
           </details>
 
-          <div class="row" style="margin-top:10px">
-            <button class="btn sm" id="btnProbe">复制 ffprobe</button>
-            <button class="btn sm" id="btnKeys">关键帧时刻表</button>
+          <div id="ffmpegInfo">
+            <div class="row" style="margin-top:10px">
+              <button class="btn sm" id="btnProbe">复制 ffprobe</button>
+              <button class="btn sm" id="btnKeys">关键帧时刻表</button>
+            </div>
+            <div class="hint">复制流剪辑的切点只能贴关键帧；用关键帧表查可用时刻。浏览器读不到编码格式与码率，用 ffprobe 看。</div>
           </div>
-          <div class="hint">复制流剪辑的切点只能贴关键帧；用关键帧表查可用时刻。浏览器读不到编码格式与码率，用 ffprobe 看。</div>
         </div>
       </div>
     </aside>
@@ -956,7 +1019,7 @@
         <button id="btnSetIn" class="btn sm">入=当前</button>
         <button id="btnSetOut" class="btn sm">出=当前</button>
       </div>
-      <div id="tlWrap" title="拖动轨道预览画面，不改变入 / 出点">
+      <div id="tlWrap" title="拖动刻度尺定位播放头，Alt + 滚轮缩放时间轴">
         <div id="tlRuler"></div>
         <div id="tlBody">
           <div id="film"></div>
@@ -969,6 +1032,16 @@
           <div id="tlTip">0:00.000</div>
         </div>
         <div id="tlHead" hidden></div>
+      </div>
+      <div id="tlNavigation">
+        <div id="tlOverview" role="slider" aria-label="时间轴可见范围" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="-1" title="拖动或点击导航条移动可见范围">
+          <div class="tlOverviewTrack" aria-hidden="true"><div id="tlOverviewSelection"></div><div id="tlViewport" hidden></div><div id="tlOverviewHead" hidden></div></div>
+        </div>
+        <div id="tlZoom" role="group" aria-label="时间轴缩放">
+          <button type="button" id="tlZoomOut" class="btn sm" aria-label="缩小时间轴" title="缩小时间轴" disabled>−</button>
+          <button type="button" id="tlZoomFit" class="btn sm" title="时间轴显示整段视频" disabled>全览</button>
+          <button type="button" id="tlZoomIn" class="btn sm" aria-label="放大时间轴" title="放大时间轴" disabled>+</button>
+        </div>
       </div>
     </section>
   </main>
@@ -983,9 +1056,12 @@
     </div>
     <div class="sumRight">
       <button id="sumWarn" class="zero" title="查看提醒">✓ 无提醒</button>
+      <progress id="browserProgress" max="100" aria-label="浏览器导出进度" hidden></progress>
+      <button id="btnCancelBrowser" class="btn sm" hidden>取消导出</button>
       <button id="btnCopyMain" disabled>复制命令</button>
       <button id="btnDrawer" aria-haspopup="dialog">命令 <span aria-hidden="true">⌃</span></button>
     </div>
+    <p id="browserStatus" role="status" hidden></p>
   </footer>
 
 <div id="inspectorBackdrop"></div>
@@ -1025,14 +1101,16 @@
     <b><span class="kbd">J</span> / <span class="kbd">L</span></b><span>向前 / 向后微移 0.1 秒（Shift 为 1 秒）</span>
     <b><span class="kbd">,</span> / <span class="kbd">.</span></b><span>逐帧后退 / 前进</span>
     <b><span class="kbd">0</span> <span class="kbd">1</span> <span class="kbd">2</span></b><span>预览适应 / 2× / 4×</span>
+    <b><span class="kbd">Alt</span> + 滚轮</b><span>缩放时间轴，手机可双指捏合</span>
     <b><span class="kbd">F</span></b><span>全屏工作台</span>
     <b><span class="kbd" id="kbdUndoHelp">⌘Z</span></b><span>撤销（<span class="kbd" id="kbdRedoHelp">⇧⌘Z</span> 重做）</span>
     <b><span class="kbd">Esc</span></b><span>关闭面板 / 退出全屏 / 还原缩放</span>
   </div>
   <hr>
   <div class="hnote">
-    快速剪切 = 复制压缩流，零画质损失、几秒完成，但切点只能落在关键帧上。<br>
-    精确编辑 = 重编码，可裁剪 / 旋转 / 缩放，切点按帧对齐。<br>
+    快速剪切 = 生成 FFmpeg 复制流命令，画质无损，切点贴关键帧。<br>
+    精确编辑 = 生成 FFmpeg 重编码命令，可裁剪 / 旋转 / 缩放，切点按帧对齐。<br>
+    浏览器导出 = 用 WebCodecs 应用剪辑和画面设置，直接保存视频。<br>
     所有处理都在本机完成，视频不会上传。
   </div>
 </div>
@@ -1083,10 +1161,16 @@ reg({id:'hevc_videotoolbox', name:'VideoToolbox · HEVC（Apple 芯片/GPU）', 
 
 const QLABEL = {crf:'CRF', cq:'CQ', gq:'global_quality', qp:'QP', qv:'-q:v', none:''};
 const QDEF = {}, PDEF = {};
+const MODES = {fast:'快速剪切',edit:'精确编辑',browser:'浏览器导出'};
+const BROWSER_FORMATS = {
+  avc:{ext:'mp4', mime:'video/mp4', video:'H.264', audio:'aac', audioName:'AAC', audioBitrate:192000},
+  hevc:{ext:'mp4', mime:'video/mp4', video:'HEVC', audio:'aac', audioName:'AAC', audioBitrate:192000},
+  vp9:{ext:'webm', mime:'video/webm', video:'VP9', audio:'opus', audioName:'Opus', audioBitrate:128000}
+};
 
 /* ============================ 状态 ============================ */
 const S = {
-  source:{name:'',url:'',nw:0,nh:0,dur:0,size:0,noPreview:false,manual:false,loading:false},
+  source:{file:null,name:'',url:'',nw:0,nh:0,dur:0,size:0,noPreview:false,manual:false,loading:false},
   clip:{
     rot:0,hflip:false,vflip:false,crop:{x:0,y:0,w:0,h:0},
     in:0,out:0,noTrim:false,accurate:false,ar:0,alignEven:true
@@ -1095,7 +1179,7 @@ const S = {
     encId:'libx264',rc:'q',qs:{},presets:{},bitrate:'6000k',peak:false,twopass:false,tenbit:false,
     scaleMode:'src',scaleH:1080,scaleW:1920,scaleFit:1080,upscale:false,fps:'',
     audio:'copy',cont:'mp4',pixfmt:'',faststart:true,stripMeta:false,mapFirst:false,
-    inName:'',outName:''
+    inName:'',outName:'',browserName:'',browserFormat:'avc',browserBitrate:'',browserMute:false
   },
   ui:{
     mode:'edit',scenario:'custom',plat:'',mask:true,thirds:false,loop:true,
@@ -1111,6 +1195,7 @@ const SCEN = {
 const $ = id => document.getElementById(id);
 const video = $('video');
 const $all = (sel,root=document) => Array.from(root.querySelectorAll(sel));
+const compactInspector = matchMedia('(max-width:1040px)');
 
 /* Windows / Linux 用 Ctrl，macOS 用 ⌘；Windows 上重做还支持 Ctrl+Y */
 const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
@@ -1128,6 +1213,8 @@ $('btnRedo').setAttribute('aria-keyshortcuts', isMac ? 'Meta+Shift+Z' : 'Control
 const fw = (st=S) => (st.clip.rot===90||st.clip.rot===270) ? st.source.nh : st.source.nw;
 const fh = (st=S) => (st.clip.rot===90||st.clip.rot===270) ? st.source.nw : st.source.nh;
 const copyMode = (st=S) => st.ui.mode === 'fast';
+const browserMode = (st=S) => st.ui.mode === 'browser';
+const canUseBrowserExport = () => !!(window.isSecureContext && window.VideoEncoder && window.VideoDecoder);
 const encOf = (st=S) => E[st.out.encId] || E.libx264;
 const qOf = (st=S) => st.out.qs[st.out.encId] ?? QDEF[st.out.encId] ?? 0;
 const pOf = (st=S) => st.out.presets[st.out.encId] ?? PDEF[st.out.encId] ?? '';
@@ -1170,7 +1257,7 @@ function parseTime(str){
 function parseFps(s){
   s = String(s||'').trim();
   const m = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(s);
-  if(m && +m[2]>0) return +m[1]/+m[2];
+  if(m) return +m[2]>0 ? +m[1]/+m[2] : 0;
   const n = parseFloat(s);
   return isFinite(n) && n>0 ? n : 0;
 }
@@ -1187,7 +1274,7 @@ function q(s,plat){
 }
 function fixed(x){ return String(Math.round(x*1000)/1000); }
 function parseBitK(str){
-  const m = /^([\d.]+)\s*([kKmMgG]?)b?$/i.exec(String(str||'').trim());
+  const m = /^(\d+(?:\.\d*)?|\.\d+)\s*([kKmMgG]?)b?$/i.exec(String(str||'').trim());
   if(!m) return NaN;
   return parseFloat(m[1]) * ({'':1,k:1e3,K:1e3,m:1e6,M:1e6,g:1e9,G:1e9}[m[2]]||1);
 }
@@ -1206,18 +1293,20 @@ function toast(msg){
 /* ============================ 偏好 ============================ */
 const PREF_KEY = 'ffmpeg-crop-workbench-v2';
 let prefTimer = null;
+function savePrefs(){
+  clearTimeout(prefTimer);
+  try{
+    const o = {...S.out};
+    delete o.inName; delete o.outName; delete o.browserName;
+    localStorage.setItem(PREF_KEY, JSON.stringify({
+      out:o, mode:S.ui.mode, scenario:S.ui.scenario, plat:S.ui.plat,
+      mask:S.ui.mask, thirds:S.ui.thirds, loop:S.ui.loop, open:S.ui.open
+    }));
+  }catch(e){}
+}
 function savePrefsSoon(){
   clearTimeout(prefTimer);
-  prefTimer = setTimeout(()=>{
-    try{
-      const o = {...S.out};
-      delete o.inName; delete o.outName;
-      localStorage.setItem(PREF_KEY, JSON.stringify({
-        out:o, mode:S.ui.mode, scenario:S.ui.scenario, plat:S.ui.plat,
-        mask:S.ui.mask, thirds:S.ui.thirds, loop:S.ui.loop, open:S.ui.open
-      }));
-    }catch(e){}
-  }, 350);
+  prefTimer = setTimeout(savePrefs,350);
 }
 function loadPrefs(){
   try{
@@ -1225,14 +1314,14 @@ function loadPrefs(){
     const p = JSON.parse(raw); if(!p) return;
     if(p.out && typeof p.out==='object'){
       for(const k of Object.keys(S.out)){
-        if(k==='inName'||k==='outName'||k==='qs'||k==='presets') continue;
+        if(k==='inName'||k==='outName'||k==='browserName'||k==='qs'||k==='presets') continue;
         if(p.out[k] !== undefined) S.out[k] = p.out[k];
       }
       if(p.out.qs && typeof p.out.qs==='object') S.out.qs = p.out.qs;
       if(p.out.presets && typeof p.out.presets==='object') S.out.presets = p.out.presets;
     }
     if(E[S.out.encId] && S.out.encId!=='copy'){ /* keep */ } else S.out.encId='libx264';
-    if(p.mode==='fast'||p.mode==='edit') S.ui.mode = p.mode;
+    if(Object.keys(MODES).includes(p.mode)) S.ui.mode = p.mode;
     if(p.scenario && (p.scenario==='custom' || SCEN[p.scenario])) S.ui.scenario = p.scenario;
     if(['unix','cmd','ps','line'].includes(p.plat)) S.ui.plat = p.plat;
     if(typeof p.mask==='boolean') S.ui.mask = p.mask;
@@ -1321,12 +1410,16 @@ function resetClip(){
 }
 function loadFile(f){
   if(!f) return;
+  const guideFocused=$('drop').contains(document.activeElement);
   if(S.source.url) URL.revokeObjectURL(S.source.url);
   clearHistory();
   resetClip();
-  S.source = {name:f.name,url:URL.createObjectURL(f),nw:0,nh:0,dur:0,size:f.size,noPreview:false,manual:false,loading:true};
+  tlStart=0; tlSpan=0;
+  S.source = {file:f,name:f.name,url:URL.createObjectURL(f),nw:0,nh:0,dur:0,size:f.size,noPreview:false,manual:false,loading:true};
   S.out.inName = f.name;
   S.out.outName = autoOutName(f.name, S.out.cont);
+  S.out.browserName = '';
+  clearBrowserResult();
   S.ui.open.info = false;
   Z=1; PAN.x=0; PAN.y=0;
   $('manualDetails').open = false;
@@ -1335,15 +1428,17 @@ function loadFile(f){
   document.body.classList.remove('no-src'); document.body.classList.add('has-src');
   video.src = S.source.url; video.load();
   syncAll(); buildStrip();
+  if(guideFocused) $('fileChip').focus({preventScroll:true});
 }
 function applyManual(){
   const w = Math.round(num($('mW').value,0)), h = Math.round(num($('mH').value,0));
   const d = parseTime($('mDur').value);
   if(w<2 || h<2){ toast('先填有效的源宽高'); return; }
-  if(!(d>0)){ toast('再填源时长（秒或 1:30）'); return; }
+  if(!Number.isFinite(d) || d<=0){ toast('再填源时长（秒或 1:30）'); return; }
   clearHistory();
   try{ video.pause(); }catch(e){}
   const dimsChanged = w!==S.source.nw || h!==S.source.nh;
+  if(d!==S.source.dur){ tlStart=0; tlSpan=0; }
   const nativeW=video.videoWidth|0, nativeH=video.videoHeight|0, nativeDur=video.duration;
   /* 填写的参数与浏览器读到的完全一致时，不必关掉预览 */
   const canPreview=!video.error && nativeW===w && nativeH===h && isFinite(nativeDur) && nativeDur>0 && Math.abs(nativeDur-d)<0.05;
@@ -1404,7 +1499,8 @@ function layout(){
   const boxW = fit.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const boxH = fit.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if(boxW < 40 || boxH < 40) return;
-  const W=fw(), H=fh();
+  const copy=copyMode();
+  const W=copy?S.source.nw:fw(), H=copy?S.source.nh:fh();
   const fitK = Math.min(boxW/W, boxH/H, 4);
   KFIT = fitK;
   K = Math.min(fitK*Z, 4);
@@ -1414,8 +1510,8 @@ function layout(){
   video.style.width=(S.source.nw*K)+'px'; video.style.height=(S.source.nh*K)+'px';
   /* 先旋转再镜像，与 transpose → hflip/vflip 的滤镜顺序一致 */
   let tf='translate(-50%,-50%)';
-  if(S.clip.hflip || S.clip.vflip) tf += ' scale('+(S.clip.hflip?-1:1)+','+(S.clip.vflip?-1:1)+')';
-  tf += ' rotate('+S.clip.rot+'deg)';
+  if(!copy && (S.clip.hflip || S.clip.vflip)) tf += ' scale('+(S.clip.hflip?-1:1)+','+(S.clip.vflip?-1:1)+')';
+  tf += ' rotate('+(copy?0:S.clip.rot)+'deg)';
   video.style.transform=tf;
   if(Z<=1){ PAN.x=0; PAN.y=0; }
   else{
@@ -1440,7 +1536,7 @@ function drawCrop(){
   $('hudCrop').textContent = copyMode() ? (S.source.nw?S.source.nw+'×'+S.source.nh+' · 源画面':'—') : c.w+'×'+c.h+' @ '+c.x+','+c.y;
   $('hudZoom').textContent = '显示 '+Math.round(KFIT*100)+'%'+(Z>1?' · '+Z+'×':'');
   $('hudNoPreview').hidden = !S.source.noPreview;
-  $('hudMode').textContent = copyMode() ? '复制流 · 画面不改' : '精确编辑';
+  $('hudMode').textContent = copyMode() ? '复制流 · 画面不改' : MODES[S.ui.mode];
   $('hudMode').classList.toggle('fast', copyMode());
   r.hidden = copyMode() || !S.source.nw;
   r.classList.toggle('nomask', !S.ui.mask);
@@ -1480,9 +1576,9 @@ function cropDimsOf(st){
   return hasCropOf(st) ? {w:c.w,h:c.h} : {w:fw(st),h:fh(st)};
 }
 function outDimsOf(st){
-  let {w,h}=cropDimsOf(st);
   if(!st.source.nw) return {w:0,h:0};
-  if(copyMode(st)) return {w:fw(st),h:fh(st)};
+  if(copyMode(st)) return {w:st.source.nw,h:st.source.nh};
+  const {w,h}=cropDimsOf(st);
   if(st.out.scaleMode==='src') return {w,h};
   if(st.out.scaleMode==='h'){
     const H=Math.max(16,even(Math.round(st.out.scaleH)));
@@ -1493,7 +1589,7 @@ function outDimsOf(st){
     const box=Math.max(16,num(st.out.scaleFit,1080));
     let r=Math.min(box/w,box/h);
     if(!st.out.upscale) r=Math.min(r,1);
-    if(r>=1) return {w,h};
+    if(r===1) return {w,h};
     return {w:Math.max(16,even(w*r)),h:Math.max(16,even(h*r))};
   }
   if(st.out.scaleMode==='exact'){
@@ -1722,6 +1818,207 @@ function makeCommand(st){
   return {steps,raw,rawOne:raw?oneLineCmd(steps,st.ui.plat):'',notes,specs:buildSpecs(st),outp,inp,mode:copy?'fast':'edit'};
 }
 
+/* ============================ 浏览器导出 ============================ */
+let browserJob=null, mediaLibrary=null;
+function browserOutputName(st){
+  const {ext}=BROWSER_FORMATS[st.out.browserFormat];
+  const name=st.out.browserName.trim().replace(/^.*[\\/]/,'').replace(/\.(mp4|webm)$/i,'');
+  return name?name+'.'+ext:autoOutName(st.source.name||'input',ext);
+}
+function buildBrowserExport(st){
+  const profile=BROWSER_FORMATS[st.out.browserFormat];
+  const {w,h}=outDimsOf(st);
+  const duration=st.clip.noTrim?st.source.dur:st.clip.out-st.clip.in;
+  const has=w>0 && h>0 && duration>0;
+  const bitrate=Math.round(parseBitK(st.out.browserBitrate));
+  const fps=parseFps(st.out.fps);
+  const notes=[];
+  const error=(where,t)=>notes.push({k:'bad',where,t});
+  if(!canUseBrowserExport()){
+    error('export','当前环境未启用 WebCodecs 视频编解码。请用支持 WebCodecs 的浏览器，通过 HTTPS 或本地文件打开。');
+  }
+  if(st.source.file && !st.source.loading && !has){
+    error('info','需要有效的源尺寸和时长。预览不可用时可填写手动源参数。');
+  }
+  if(w%2 || h%2) error('clip','浏览器导出的宽、高都需要是偶数。请调整裁剪或输出尺寸。');
+  if(st.out.browserBitrate && !(Number.isSafeInteger(bitrate) && bitrate>0)){
+    error('export','请输入有效的视频码率，如 6000k 或 6m，或留空使用自动码率。');
+  }
+  if(st.out.fps && !(fps>0 && Number.isFinite(fps) && /^\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?$/.test(st.out.fps))){
+    error('clip','请输入有效的帧率，如 30 或 60000/1001，或留空保留源帧率。');
+  }
+  const codec=profile.video+(st.out.browserMute?'':' + '+profile.audioName);
+  const est=fmtSize((bitrate+(st.out.browserMute?0:profile.audioBitrate))*duration/8/1048576)||'自动码率';
+  return {
+    profile, bitrate, fps, notes,
+    canExport:!!st.source.file && has && !st.source.loading && !notes.length,
+    specs:{w,h,has,dur:duration,codec,container:profile.ext,est}
+  };
+}
+function setBrowserStatus(message,bad=false){
+  const status=$('browserStatus');
+  status.textContent=message;
+  status.classList.toggle('bad',bad);
+  syncBrowserProgress();
+}
+function clearBrowserResult(){
+  if(!browserJob) setBrowserStatus('');
+}
+function syncBrowserProgress(){
+  const status=$('browserStatus');
+  status.hidden=!status.textContent || (!browserMode() && !browserJob);
+  $('browserProgress').hidden=!browserJob;
+  const cancel=$('btnCancelBrowser');
+  cancel.hidden=!browserJob;
+  cancel.disabled=!!(browserJob?.controller.signal.aborted || browserJob?.saving);
+}
+async function loadMediaLibrary(signal){
+  if(mediaLibrary) return mediaLibrary;
+  let url;
+  try{
+    const response=await fetch('https://cdn.jsdelivr.net/npm/mediabunny@1.66.2/dist/bundles/mediabunny.min.mjs',{
+      integrity:'sha384-LZayZH9/CcTPIfMFLGcfpEnfltYMxlTSv95i6NhjI3Jg7HRYMu7gTz/ONEQxmcRl',
+      signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])
+    });
+    if(!response.ok) throw new Error('HTTP '+response.status);
+    url=URL.createObjectURL(await response.blob());
+    mediaLibrary=await import(url);
+    return mediaLibrary;
+  }catch(error){
+    throw new Error('无法加载浏览器导出组件，请检查网络后重试。',{cause:error});
+  }finally{
+    if(url) URL.revokeObjectURL(url);
+  }
+}
+async function pickBrowserFile(name,profile){
+  if(!window.showSaveFilePicker) return null;
+  try{
+    return await window.showSaveFilePicker({
+      suggestedName:name,
+      types:[{description:profile.ext.toUpperCase()+' 视频',accept:{[profile.mime]:['.'+profile.ext]}}]
+    });
+  }catch(error){
+    // 某些嵌入页面不允许打开保存对话框，使用普通下载。
+    if(error.name==='SecurityError') return null;
+    throw error;
+  }
+}
+function downloadBrowserFile(buffer,name,mime){
+  const url=URL.createObjectURL(new Blob([buffer],{type:mime}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function checkBrowserConversion(conversion,profile){
+  const failed=conversion.discardedTracks.find(({track,reason})=>
+    (track.type==='video'||track.type==='audio') && reason!=='discarded_by_user');
+  if(failed){
+    const audio=failed.track.type==='audio';
+    const tip=audio?'可切换输出格式或勾选「去掉音频」。':'可切换输出格式或降低输出分辨率、帧率。';
+    if(failed.reason==='no_encodable_target_codec'){
+      throw new Error('当前浏览器无法以所选参数编码 '+(audio?profile.audioName:profile.video)+'。'+tip);
+    }
+    throw new Error(audio?'当前浏览器无法解码源音频。可勾选「去掉音频」后重试。':'当前浏览器无法解码源视频。');
+  }
+  if(!conversion.isValid || !conversion.utilizedTracks.some(track=>track.type==='video')){
+    throw new Error('源文件没有可导出的视频轨道。');
+  }
+}
+async function exportInBrowser(){
+  if(browserJob) return;
+  const plan=buildBrowserExport(S);
+  if(!plan.canExport) return;
+  const {profile,bitrate,fps,specs}=plan;
+  const {file}=S.source;
+  const {rot,hflip,vflip,crop,in:start,out:end,noTrim}=S.clip;
+  const region=hasCropOf()?{left:crop.x,top:crop.y,width:crop.w,height:crop.h}:undefined;
+  const {browserFormat,browserMute}=S.out;
+  const name=browserOutputName(S);
+  const job={controller:new AbortController(),conversion:null,canceling:null,saving:false};
+  const {signal}=job.controller;
+  let input, writable;
+  browserJob=job;
+  $('browserProgress').removeAttribute('value');
+  setBrowserStatus('正在准备导出…');
+  renderCommand();
+  try{
+    const handle=await pickBrowserFile(name,profile);
+    signal.throwIfAborted();
+    const media=await loadMediaLibrary(signal);
+    signal.throwIfAborted();
+    input=new media.Input({
+      source:new media.BlobSource(file),
+      formats:[media.MP4,media.QTFF,media.MATROSKA,media.WEBM,media.MPEG_TS,media.OGG]
+    });
+    const format=await input.getFormat();
+    // TS 的 PTS 可能从非零时刻开始，工作台的时间轴总是从零开始。
+    const origin=format===media.MPEG_TS?await input.getFirstTimestamp():0;
+    signal.throwIfAborted();
+    // 转换取消时也可能关闭封装目标；只在成功后提交磁盘文件。
+    const target=handle
+      ? new media.StreamTarget(new WritableStream({write:chunk=>writable.write(chunk)}),{chunked:true})
+      : new media.BufferTarget();
+    const output=new media.Output({
+      target,
+      format:profile.ext==='mp4'?new media.Mp4OutputFormat({fastStart:false}):new media.WebMOutputFormat()
+    });
+    job.conversion=await media.Conversion.init({
+      input, output, tracks:'primary', copy:false, showWarnings:false,
+      trim:noTrim?{start:origin}:{start:origin+start,end:origin+end},
+      video:{
+        codec:browserFormat, bitrate:bitrate||media.QUALITY_HIGH,
+        width:specs.w, height:specs.h, fit:'fill', allowTransformationMetadata:false,
+        // 先旋转，再镜像，最后在预览所示的坐标系里裁剪。
+        rotate:(rot+(vflip?180:0))%360, flip:hflip!==vflip,
+        crop:region, frameRate:fps||undefined
+      },
+      audio:browserMute?{discard:true}:{codec:profile.audio,bitrate:profile.audioBitrate},
+      tags:{}
+    });
+    signal.throwIfAborted();
+    checkBrowserConversion(job.conversion,profile);
+    if(handle) writable=await handle.createWritable();
+    signal.throwIfAborted();
+    job.conversion.onProgress=progress=>{
+      const value=Math.min(99,Math.floor(progress*100));
+      if($('browserProgress').value!==value) $('browserProgress').value=value;
+    };
+    $('browserProgress').value=0;
+    setBrowserStatus('正在编码…');
+    await job.conversion.execute();
+    signal.throwIfAborted();
+    job.saving=true;
+    $('browserProgress').value=100;
+    setBrowserStatus('正在保存…');
+    if(writable){
+      await writable.close();
+      writable=null;
+    }else{
+      downloadBrowserFile(target.buffer,name,profile.mime);
+    }
+    setBrowserStatus((handle?'已保存 ':'已开始下载 ')+name);
+  }catch(error){
+    if(signal.aborted || error.name==='AbortError') setBrowserStatus('已取消导出');
+    else if(error.name==='UnsupportedInputFormatError') setBrowserStatus('浏览器导出暂不支持此文件的容器格式。',true);
+    else setBrowserStatus('导出失败 · '+(error.message||String(error)),true);
+  }finally{
+    await job.canceling;
+    if(writable) await writable.abort().catch(()=>{});
+    input?.dispose();
+    browserJob=null;
+    renderCommand();
+  }
+}
+$('btnCancelBrowser').onclick=()=>{
+  const job=browserJob;
+  if(!job || job.saving || job.controller.signal.aborted) return;
+  job.controller.abort();
+  if(job.conversion) job.canceling=job.conversion.cancel().catch(()=>{});
+  setBrowserStatus('正在取消导出…');
+};
+
 /* ============================ 命令渲染 ============================ */
 function hl(text){
   let s=esc(text);
@@ -1742,9 +2039,7 @@ function notesHTML(list){
   }).join('');
 }
 let lastBuild = null;
-function renderCommand(){
-  const r=makeCommand(S);
-  lastBuild=r;
+function renderCommandDrawer(r){
   const raw=r.raw;
   const cmd=$('cmd');
   cmd.innerHTML = raw ? hl(raw) : '<span class="c">拖入一个视频文件后，这里会出现可直接执行的 ffmpeg 命令。</span>';
@@ -1759,6 +2054,12 @@ function renderCommand(){
     ['预估', r.specs.est]
   ].map(c=>'<div class="chip">'+c[0]+' <b>'+esc(c[1])+'</b></div>').join('');
   $('drawerNotes').innerHTML=notesHTML(r.notes);
+}
+function renderCommand(){
+  const browser=browserMode();
+  const r=browser?buildBrowserExport(S):makeCommand(S);
+  lastBuild=r;
+  if(!browser) renderCommandDrawer(r);
   $all('.diag').forEach(box=>{
     const g=box.id.replace('diag','').toLowerCase();
     const list=r.notes.filter(n=>n.where===g && (n.k==='warn'||n.k==='bad'));
@@ -1776,16 +2077,20 @@ function renderCommand(){
   $('sumDur').textContent=specs.has?fmtTime(specs.dur):'—';
   $('sumCodec').textContent=specs.has?specs.codec:'—';
   $('sumSize').textContent=specs.has?specs.est:'—';
-  $('sumModeText').textContent=copyMode()?'快速剪切':'精确编辑';
+  $('sumModeText').textContent=MODES[S.ui.mode];
   const warn=r.notes.filter(n=>n.k==='warn'||n.k==='bad').length;
   const sw=$('sumWarn');
   sw.classList.toggle('zero',warn===0);
   sw.textContent=warn?('⚠ '+warn+' 条提醒'):'✓ 无提醒';
   sw.title=warn?'查看 '+warn+' 条提醒':'没有需要注意的问题';
-  $('btnCopyMain').disabled=!raw;
+  $('btnCopyMain').disabled=browser?(!r.canExport||!!browserJob):!r.raw;
+  $('btnCopyMain').textContent=browser?'导出视频':'复制命令';
+  $('btnDrawer').hidden=browser;
+  sw.hidden=browser&&!warn;
+  syncBrowserProgress();
   const sumClip=$('sumClip'), sumExport=$('sumExport'), sumInfo=$('sumInfo');
   const t1=S.source.dur?fmtTime(S.clip.in,false)+' → '+fmtTime(S.clip.out,false):'未载入视频';
-  const t2=copyMode()?'复制流 · '+S.out.cont:(shortCodec()+' · '+qualityText()+' · '+S.out.cont);
+  const t2=browser?specs.codec+' · '+specs.container:(copyMode()?'复制流 · '+S.out.cont:(shortCodec()+' · '+qualityText()+' · '+S.out.cont));
   const t3=S.source.nw?S.source.nw+'×'+S.source.nh+(S.source.dur?' · '+fmtTime(S.source.dur,false):''):'源文件';
   sumClip.textContent=t1+(S.source.nw&&!copyMode()&&hasCropOf()?' · 裁 '+S.clip.crop.w+'×'+S.clip.crop.h:'');
   sumExport.textContent=t2;
@@ -1821,28 +2126,39 @@ function syncSourceUI(){
     row('时长',S.source.dur?fmtTime(S.source.dur)+(S.source.manual?'（手动）':''):unknown)+
     row('大小',S.source.size?(S.source.size/1048576).toFixed(1)+' MB':'—')+
     row('平均码率',S.source.size&&S.source.dur?Math.round(S.source.size*8/S.source.dur/1000)+' kbps':'—')+
-    row('编码',has?'<span style="color:var(--fg3)">浏览器不可见 → 用 ffprobe</span>':'—');
+    row('编码',has?(browserMode()?unknown:'<span style="color:var(--fg3)">浏览器不可见 → 用 ffprobe</span>'):'—');
   const fill=(id,val)=>{ const el=$(id); if(document.activeElement!==el && !el.value && val) el.value=val; };
   if(S.source.nw){ fill('mW',S.source.nw); fill('mH',S.source.nh); }
   if(S.source.dur) fill('mDur',S.source.dur.toFixed(3));
   $('btnManual').disabled=!has;
   $('btnProbe').disabled=!has;
   $('btnKeys').disabled=!has;
+  syncInspectorUI();
 }
 function syncModeUI(){
-  $all('#modeSeg button').forEach(b=>{
+  const browser=browserMode();
+  const browserAvailable=canUseBrowserExport();
+  $all('#modeSeg button, #guideModes button').forEach(b=>{
     const on=b.dataset.mode===S.ui.mode;
     b.classList.toggle('on',on);
     b.setAttribute('aria-pressed',String(on));
+    b.disabled=b.dataset.mode==='browser'&&!browserAvailable;
   });
+  $('guideUnavailable').hidden=browserAvailable;
   $('presetSel').value=S.ui.scenario;
-  $('presetSel').disabled=copyMode();
+  $('presetSel').disabled=copyMode()||browser;
+  $('sceneWrap').hidden=$('presetSel').disabled;
+  if(browser) closeDrawer();
   $all('#platSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.ui.plat));
   $('enc').value=copyMode()?'copy':S.out.encId;
-  $('enc').disabled=copyMode();
+  $('enc').disabled=copyMode()||browser;
   $('fastNotice').hidden=!copyMode();
-  $('encFld').hidden=copyMode();
-  $('encFields').hidden=copyMode();
+  $('encFld').hidden=copyMode()||browser;
+  $('encFields').hidden=copyMode()||browser;
+  $('ffmpegFormat').hidden=browser;
+  $('ffmpegAdvanced').hidden=browser;
+  $('ffmpegInfo').hidden=browser;
+  $('browserFields').hidden=!browser;
   ['fbRotL','fbRotR','fbFlipH','fbFlipV','fbMask','fbThirds'].forEach(id=> $(id).disabled=copyMode());
   $('fbMask').classList.toggle('on',S.ui.mask);
   $('fbThirds').classList.toggle('on',S.ui.thirds);
@@ -1860,6 +2176,7 @@ function syncClipUI(){
   $('hflip').checked=S.clip.hflip; $('vflip').checked=S.clip.vflip;
   $('alignEven').checked=S.clip.alignEven;
   $('noTrim').checked=S.clip.noTrim;
+  $('accurateWrap').hidden=browserMode();
   $('accurate').checked=S.clip.accurate;
   $('accurateLabel').textContent=copy
     ? (S.clip.accurate?'贴后关键帧':'贴前关键帧')
@@ -1896,6 +2213,13 @@ function syncClipUI(){
   drawCrop();
 }
 function syncExportUI(){
+  if(browserMode()){
+    $('browserFormat').value=S.out.browserFormat;
+    $('browserBitrate').value=S.out.browserBitrate;
+    $('browserMute').checked=S.out.browserMute;
+    if(document.activeElement!==$('outName')) $('outName').value=browserOutputName(S);
+    return;
+  }
   const copy=copyMode(), o=copy?E.copy:encOf();
   $('hwBadge').textContent=copy?'零损耗':(['nv','qsv','amf','vt'].includes(o.fam)?'显卡加速':'CPU');
   $('hwBadge').classList.toggle('cpu',copy||o.fam==='sw');
@@ -1971,36 +2295,92 @@ function syncAll(){
 }
 
 /* ============================ 时间轴 ============================ */
-let stripGen=0, stripCap=null;
+const TL_MIN_SPAN=0.5, TL_EPSILON=1e-6;
+const timelineBody=$('tlBody');
+let tlStart=0, tlSpan=0;
+let stripGen=0, stripCap=null, stripTimer=null;
+function limitTimelineSpan(span){
+  const d=S.source.dur;
+  return clamp(span,Math.min(TL_MIN_SPAN,d),d);
+}
+function timelineView(){
+  const span=limitTimelineSpan(tlSpan||S.source.dur);
+  const start=clamp(tlStart,0,S.source.dur-span);
+  return {start,span,end:start+span};
+}
+function setTimelineView(start,span){
+  const current=timelineView();
+  span=limitTimelineSpan(span);
+  start=clamp(start,0,S.source.dur-span);
+  if(Math.abs(current.start-start)<TL_EPSILON && Math.abs(current.span-span)<TL_EPSILON) return;
+  tlStart=start; tlSpan=span;
+  ticks(); drawTL();
+  if(S.source.nw && !S.source.noPreview){
+    $('film').classList.add('refreshing');
+    clearTimeout(stripTimer);
+    stripTimer=setTimeout(buildStrip,150);
+  }
+}
+function timelineFraction(clientX){
+  const left=timelineBody.getBoundingClientRect().left+timelineBody.clientLeft;
+  return clamp((clientX-left)/Math.max(1,timelineBody.clientWidth),0,1);
+}
+function zoomTimeline(factor,position){
+  const {start,span}=timelineView();
+  if(!span) return;
+  if(position===undefined){
+    const time=S.source.noPreview?S.clip.in:video.currentTime;
+    position=time>=start && time<=start+span?(time-start)/span:0.5;
+  }
+  const next=limitTimelineSpan(span/factor);
+  setTimelineView(start+position*(span-next),next);
+}
+function revealTimelineTime(time){
+  const {start,span,end}=timelineView();
+  if(time<start-TL_EPSILON || time>end+TL_EPSILON) setTimelineView(time-span/2,span);
+}
+$('tlZoomIn').onclick=()=>zoomTimeline(2);
+$('tlZoomOut').onclick=()=>zoomTimeline(0.5);
+$('tlZoomFit').onclick=()=>setTimelineView(0,S.source.dur);
+
 function stopStrip(){
   stripGen++;
-  if(stripCap){ try{ stripCap.remove(); }catch(e){} stripCap=null; }
+  if(stripCap){
+    stripCap.removeAttribute('src'); stripCap.load(); stripCap.remove();
+    stripCap=null;
+  }
 }
 function ticks(){
   const ruler=$('tlRuler');
-  $all('.tick',ruler).forEach(el=>el.remove());
-  const dur=S.source.dur;
-  if(!dur) return;
-  let step=Math.pow(10,Math.floor(Math.log10(dur/6)));
-  const mult=dur/6/step;
+  ruler.replaceChildren();
+  const {start,span,end}=timelineView();
+  if(!span) return;
+  const count=clamp(Math.floor(ruler.clientWidth/78),3,12);
+  let step=Math.pow(10,Math.floor(Math.log10(span/count)));
+  const mult=span/count/step;
   if(mult>5) step*=10; else if(mult>2) step*=5; else if(mult>1) step*=2;
-  const count=Math.ceil(dur/step);
-  for(let i=0;i<=count;i++){
+  step=Math.max(0.001,step);
+  const decimals=clamp(Math.ceil(-Math.log10(step)),0,3);
+  const first=Math.ceil((start-TL_EPSILON)/step);
+  const last=Math.floor((end+TL_EPSILON)/step);
+  const fragment=document.createDocumentFragment();
+  for(let i=Math.max(0,first);i<=last;i++){
     const t=i*step;
-    if(t>dur+1e-6) break;
     const s=document.createElement('span');
     s.className='tick';
-    s.style.left=clamp(t/dur,0,1)*100+'%';
-    s.textContent=dur<10?t.toFixed(1)+'s':fmtTime(t,false);
-    if(i===0) s.style.transform='none';
-    if(t/step>=count-0.001) s.style.transform='translateX(-100%)';
-    ruler.appendChild(s);
+    labelPos(s,(t-start)/span);
+    const time=fmtTime(t,decimals>0);
+    s.textContent=S.source.dur<10?t.toFixed(Math.max(1,decimals))+'s':
+      decimals?time.slice(0,time.length-(3-decimals)):time;
+    fragment.appendChild(s);
   }
+  ruler.appendChild(fragment);
 }
 function buildStrip(){
+  clearTimeout(stripTimer);
   stopStrip();
   const gen=stripGen;
-  const film=$('film'); film.innerHTML='';
+  const film=$('film'); film.replaceChildren(); film.classList.remove('refreshing');
   if(!S.source.name){
     film.innerHTML='<div class="filmMsg">拖入视频后：拖动轨道自由预览，拖两端蓝色手柄设定入 / 出点</div>';
     ticks(); return;
@@ -2013,10 +2393,11 @@ function buildStrip(){
     for(let i=0;i<14;i++){ const p=document.createElement('div'); p.className='ph'; p.textContent='···'; film.appendChild(p); }
     ticks(); return;
   }
-  const n=14, cvs=[];
+  const {start,span}=timelineView();
+  const n=clamp(Math.ceil(timelineBody.clientWidth/80),5,14), cvs=[];
   for(let i=0;i<n;i++){
     const c=document.createElement('canvas');
-    c.width=200; c.height=Math.max(40,Math.round(200*fh()/Math.max(1,fw())));
+    c.width=160; c.height=clamp(Math.round(160*S.source.nh/S.source.nw),40,320);
     film.appendChild(c); cvs.push(c);
   }
   const cap=document.createElement('video');
@@ -2030,10 +2411,11 @@ function buildStrip(){
   const tick=()=>{
     if(gen!==stripGen){ done(); return; }
     if(i>=n){ done(); return; }
-    const c=cvs[i], t=(i+0.5)/n*S.source.dur;
+    const c=cvs[i], t=start+(i+0.5)/n*span;
     let grabbed=false;
     const grab=()=>{
       if(grabbed) return; grabbed=true;
+      if(gen!==stripGen) return;
       const ctx=c.getContext('2d');
       ctx.clearRect(0,0,c.width,c.height);
       ctx.fillStyle='#060a0f'; ctx.fillRect(0,0,c.width,c.height);
@@ -2053,35 +2435,63 @@ function labelPos(el,pct){
 }
 function drawHead(){
   const dur=S.source.dur;
-  const cur=dur?clamp(video.currentTime/dur,0,1):0;
-  $('tlHead').style.left=(cur*100)+'%';
-  $('tlHead').hidden=!dur||S.source.noPreview;
+  const {start,span,end}=timelineView();
+  const time=video.currentTime;
+  const visible=dur>0 && !S.source.noPreview;
+  $('tlHead').style.left=(span?clamp((time-start)/span,0,1)*100:0)+'%';
+  $('tlHead').hidden=!visible||time<start-TL_EPSILON||time>end+TL_EPSILON;
+  $('tlOverviewHead').hidden=!visible;
+  $('tlOverviewHead').style.left=(dur?clamp(time/dur,0,1)*100:0)+'%';
   $('tCur').textContent=fmtTime(S.source.noPreview?S.clip.in:video.currentTime);
+}
+function drawTimelineNavigation(view){
+  const dur=S.source.dur, zoomed=dur-view.span>TL_EPSILON;
+  const overview=$('tlOverview'), viewport=$('tlViewport'), sel=$('tlOverviewSelection');
+  const pct=time=>(dur?clamp(time/dur,0,1)*100:0)+'%';
+  sel.style.left=pct(S.clip.in);
+  sel.style.width=pct(S.clip.out-S.clip.in);
+  viewport.hidden=!zoomed;
+  viewport.style.left='min('+pct(view.start)+', calc(100% - 6px))';
+  viewport.style.width=pct(view.span);
+  overview.classList.toggle('zoomed',zoomed);
+  overview.tabIndex=zoomed?0:-1;
+  overview.setAttribute('aria-disabled',String(!zoomed));
+  overview.setAttribute('aria-valuemax',dur-view.span);
+  overview.setAttribute('aria-valuenow',view.start);
+  overview.setAttribute('aria-valuetext',fmtTime(view.start)+' 至 '+fmtTime(view.end));
+  $('tlZoomFit').disabled=$('tlZoomOut').disabled=!zoomed;
+  $('tlZoomIn').disabled=view.span<=TL_MIN_SPAN+TL_EPSILON;
 }
 function drawTL(){
   const dur=S.source.dur;
-  const inP=dur?clamp(S.clip.in/dur,0,1):0;
-  const outP=dur?clamp(S.clip.out/dur,0,1):0;
+  const view=timelineView();
+  const position=t=>view.span?clamp((t-view.start)/view.span,0,1):0;
+  const visible=t=>dur && t>=view.start-TL_EPSILON && t<=view.end+TL_EPSILON;
+  const inP=position(S.clip.in), outP=position(S.clip.out);
+  const inView=visible(S.clip.in), outView=visible(S.clip.out);
   const w=$('tlWin');
   w.hidden=!dur;
   w.style.left=(inP*100)+'%';
   w.style.width=(Math.max(0,outP-inP)*100)+'%';
+  w.style.borderLeftWidth=inView?'':'0';
+  w.style.borderRightWidth=outView?'':'0';
   /* 手柄中心不能贴死在轨道边缘，否则会被 overflow 裁掉一半、抓不到 */
-  const rowW=$('tlBody').clientWidth||1;
-  const hx=p=>clamp(p*rowW,9,Math.max(9,rowW-9));
-  $('thIn').style.left=hx(inP)+'px';
-  $('thOut').style.left=hx(outP)+'px';
+  const rowW=timelineBody.clientWidth||1;
+  $('thIn').hidden=!inView; $('thOut').hidden=!outView;
+  const halfWidth=($('thIn').offsetWidth||$('thOut').offsetWidth)/2;
+  const hx=p=>clamp(p*rowW,halfWidth,Math.max(halfWidth,rowW-halfWidth));
+  $('thIn').style.left=hx(inP)+'px'; $('thOut').style.left=hx(outP)+'px';
   labelPos($('labIn'),inP); labelPos($('labOut'),outP);
-  const ms=S.source.dur<60;
+  const ms=view.span<60;
   $('labIn').textContent='入 '+fmtTime(S.clip.in,ms);
   $('labOut').textContent='出 '+fmtTime(S.clip.out,ms);
   /* 选段太窄时两个标签会叠在一起，具体数值交给下方时间输入框 */
   const selPx=(outP-inP)*rowW;
   const narrow=selPx<160;
-  $('labIn').hidden=!dur||narrow; $('labOut').hidden=!dur||narrow;
+  $('labIn').hidden=!inView||(outView&&narrow); $('labOut').hidden=!outView||(inView&&narrow);
   $('tlGrip').style.left=(((inP+outP)/2)*100)+'%';
   $('tlGrip').hidden=!dur||selPx<200||(S.clip.in<0.01&&S.clip.out>dur-0.01);
-  $('thIn').hidden=!dur; $('thOut').hidden=!dur;
+  drawTimelineNavigation(view);
   drawHead();
 }
 
@@ -2106,6 +2516,7 @@ function applyTimes(src){
     if(isFinite(L)) S.clip.out=clamp(S.clip.in+L,S.clip.in+0.01,D);
   }
   syncNoTrim();
+  revealTimelineTime(src==='in'?S.clip.in:S.clip.out);
   syncTimeUI(); drawTL(); renderCommand();
 }
 function setTrimTimes(a,b){
@@ -2118,88 +2529,184 @@ function setTrimTimes(a,b){
 
 /* ============================ 时间轴拖动 ============================ */
 (function(){
-  const body=$('tlBody'), ruler=$('tlRuler'), wrap=$('tlWrap'), grip=$('tlGrip');
-  let drag=null, scrub=false;
+  const wrap=$('tlWrap'), grip=$('tlGrip'), tip=$('tlTip');
+  const inHandle=$('thIn'), outHandle=$('thOut');
+  const touches=new Map();
+  let drag=null, pinch=null;
   const timeAt=clientX=>{
-    const r=body.getBoundingClientRect();
-    const rowW=Math.max(1,body.clientWidth);
-    return clamp((clientX-r.left-body.clientLeft)/rowW,0,1)*S.source.dur;
+    const {start,span}=timelineView();
+    return start+timelineFraction(clientX)*span;
   };
-  const showTip=(clientX)=>{
-    const r=body.getBoundingClientRect();
-    const tip=$('tlTip');
-    tip.textContent=fmtTime(timeAt(clientX));
-    const tw=tip.offsetWidth||60, rowW=Math.max(1,body.clientWidth);
-    const x=clientX-r.left-body.clientLeft;
+  const showTip=(clientX,time=timeAt(clientX))=>{
+    tip.textContent=fmtTime(time);
+    const tw=tip.offsetWidth||60, rowW=Math.max(1,timelineBody.clientWidth);
+    const x=timelineFraction(clientX)*rowW;
     tip.style.left=clamp(x,tw/2+2,Math.max(tw/2+2,rowW-tw/2-2))+'px';
     tip.classList.add('on');
   };
-  const seekTo=clientX=>{
+  const scrub=clientX=>{
     if(S.source.noPreview) return;
+    video.pause();
     video.currentTime=timeAt(clientX);
     drawHead();
   };
-  $('thIn').addEventListener('pointerdown',e=>{
-    if(!S.source.dur) return;
-    e.stopPropagation(); checkpoint(); try{ video.pause(); }catch(err){}
-    drag='in'; $('thIn').setPointerCapture(e.pointerId); e.preventDefault();
-  });
-  $('thOut').addEventListener('pointerdown',e=>{
-    if(!S.source.dur) return;
-    e.stopPropagation(); checkpoint(); try{ video.pause(); }catch(err){}
-    drag='out'; $('thOut').setPointerCapture(e.pointerId); e.preventDefault();
-  });
-  grip.addEventListener('pointerdown',e=>{
-    if(!S.source.dur) return;
-    e.stopPropagation(); checkpoint(); try{ video.pause(); }catch(err){}
-    drag={k:'win',x:e.clientX,i:S.clip.in,o:S.clip.out};
-    grip.classList.add('grabbing');
-    grip.setPointerCapture(e.pointerId); e.preventDefault();
-  });
-  /* 轨道、刻度尺都用来移动播放头；选段本身不拦截，随时可看任意一帧 */
-  const startScrub=e=>{
-    if(!S.source.dur) return;
-    if(e.target.closest('#thIn,#thOut,#tlGrip')) return;
-    showTip(e.clientX);
-    if(S.source.noPreview){ e.preventDefault(); return; }
-    scrub=true;
-    try{ video.pause(); }catch(err){}
-    try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(err){}
-    seekTo(e.clientX);
+  const updateTrim=()=>{ syncNoTrim(); syncTimeUI(); drawTL(); renderCommand(); };
+  const pinchDistance=(a,b)=>Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  const pinchPosition=(a,b)=>timelineFraction((a.x+b.x)/2);
+  function trimTarget(e){
+    const target=e.target.closest('#thIn,#thOut,#tlGrip');
+    if(!target || target===grip || inHandle.hidden || outHandle.hidden) return target;
+    const a=inHandle.getBoundingClientRect(), b=outHandle.getBoundingClientRect();
+    if(e.clientX<Math.max(a.left,b.left) || e.clientX>Math.min(a.right,b.right)) return target;
+    // 窄选段的手柄命中区有重叠，按离入点或出点的距离选取。
+    return e.clientX<=(a.left+a.right+b.left+b.right)/4?inHandle:outHandle;
+  }
+  function startPinch(){
+    // 第二指落下时撤回本次单指误碰到的修剪。
+    if(drag?.editing){
+      S.clip.in=drag.in; S.clip.out=drag.out;
+      updateTrim();
+    }
+    if(drag?.moved && (drag.editing||drag.kind==='scrub') && !S.source.noPreview) video.currentTime=drag.head;
+    drag=null; grip.classList.remove('grabbing'); tip.classList.remove('on');
+    const ids=[...touches.keys()];
+    const [a,b]=touches.values();
+    const {start,span}=timelineView();
+    pinch={ids,span,distance:pinchDistance(a,b),anchor:start+pinchPosition(a,b)*span};
+  }
+  wrap.addEventListener('pointerdown',e=>{
+    if(!S.source.dur || e.button!==0) return;
+    const touch=e.pointerType==='touch';
+    if(touch && !touches.has(e.pointerId)) touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{ wrap.setPointerCapture(e.pointerId); }catch(err){}
     e.preventDefault();
-  };
-  body.addEventListener('pointerdown',startScrub);
-  ruler.addEventListener('pointerdown',startScrub);
+    if(touch && touches.size>=2){
+      if(!pinch) startPinch();
+      return;
+    }
+    if(drag || pinch) return;
+    const view=timelineView();
+    const target=trimTarget(e);
+    const pan=touch && view.span<S.source.dur-TL_EPSILON && timelineBody.contains(e.target);
+    const kind=target?target.id:(pan?'pan':'scrub');
+    drag={id:e.pointerId,kind,touch,x:e.clientX,y:e.clientY,view,in:S.clip.in,out:S.clip.out,head:video.currentTime,moved:false,editing:false};
+    if(!touch && kind==='scrub'){ scrub(e.clientX); showTip(e.clientX); }
+  });
   wrap.addEventListener('pointermove',e=>{
     if(!S.source.dur) return;
-    showTip(e.clientX);
-    if(scrub) seekTo(e.clientX);
-  });
-  wrap.addEventListener('pointerleave',()=>{ if(!drag&&!scrub) $('tlTip').classList.remove('on'); });
-  window.addEventListener('pointermove',e=>{
-    if((!drag&&!scrub)||!S.source.dur) return;
-    /* pointerup 丢失时（例如在窗口外松开）避免鼠标悬停继续拖时间轴 */
-    if(e.buttons===0){ endDrag(); return; }
-    if(!drag) return;
-    if(drag==='in') S.clip.in=clamp(timeAt(e.clientX),0,S.clip.out-0.01);
-    else if(drag==='out') S.clip.out=clamp(timeAt(e.clientX),S.clip.in+0.01,S.source.dur);
-    else if(drag.k==='win'){
-      const dt=(e.clientX-drag.x)/Math.max(1,body.clientWidth)*S.source.dur, len=drag.o-drag.i;
-      S.clip.in=clamp(drag.i+dt,0,S.source.dur-len);
+    if(touches.has(e.pointerId)) touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch){
+      const [a,b]=pinch.ids.map(id=>touches.get(id));
+      if(a && b){
+        const span=limitTimelineSpan(pinch.span*pinch.distance/pinchDistance(a,b));
+        setTimelineView(pinch.anchor-pinchPosition(a,b)*span,span);
+      }
+      return;
+    }
+    if(!drag){
+      if(e.pointerType==='mouse') showTip(e.clientX);
+      return;
+    }
+    if(drag.id!==e.pointerId) return;
+    if(!drag.touch && e.buttons===0){ finish(e); return; }
+    const dx=e.clientX-drag.x;
+    if(drag.touch && !drag.moved && Math.hypot(dx,e.clientY-drag.y)<5) return;
+    drag.moved=true;
+    const dt=dx/Math.max(1,timelineBody.clientWidth)*drag.view.span;
+    if(drag.kind==='pan'){
+      setTimelineView(drag.view.start-dt,drag.view.span);
+      return;
+    }
+    if(drag.kind==='scrub'){ scrub(e.clientX); showTip(e.clientX); return; }
+    if(!drag.editing){
+      checkpoint(); video.pause(); drag.editing=true;
+      grip.classList.toggle('grabbing',drag.kind==='tlGrip');
+    }
+    const min=Math.min(0.01,S.source.dur);
+    if(drag.kind==='thIn') S.clip.in=clamp(drag.in+dt,0,Math.max(0,drag.out-min));
+    else if(drag.kind==='thOut') S.clip.out=clamp(drag.out+dt,Math.min(S.source.dur,drag.in+min),S.source.dur);
+    else{
+      const len=drag.out-drag.in;
+      S.clip.in=clamp(drag.in+dt,0,S.source.dur-len);
       S.clip.out=S.clip.in+len;
     }
-    syncNoTrim();
-    if(!S.source.noPreview) video.currentTime = drag==='out'?S.clip.out:S.clip.in;
-    syncTimeUI(); drawTL(); renderCommand();
+    const time=drag.kind==='thOut'?S.clip.out:S.clip.in;
+    if(!S.source.noPreview) video.currentTime=time;
+    showTip(e.clientX,time);
+    updateTrim();
   });
-  const endDrag=()=>{
-    drag=null; scrub=false;
-    grip.classList.remove('grabbing');
-    $('tlTip').classList.remove('on');
-  };
-  window.addEventListener('pointerup',endDrag);
-  window.addEventListener('pointercancel',endDrag);
-  window.addEventListener('blur',endDrag);
+  function clearDrag(){
+    drag=null; grip.classList.remove('grabbing'); tip.classList.remove('on');
+  }
+  function finish(e){
+    touches.delete(e.pointerId);
+    if(pinch){ if(!touches.size) pinch=null; return; }
+    if(drag?.id!==e.pointerId) return;
+    if(e.type==='pointerup' && drag.touch && !drag.moved && (drag.kind==='pan'||drag.kind==='scrub')) scrub(e.clientX);
+    clearDrag();
+  }
+  wrap.addEventListener('lostpointercapture',finish);
+  wrap.addEventListener('pointerleave',()=>{ if(!drag) tip.classList.remove('on'); });
+  window.addEventListener('pointerup',finish);
+  window.addEventListener('pointercancel',finish);
+  window.addEventListener('blur',()=>{ touches.clear(); pinch=null; clearDrag(); });
+  wrap.addEventListener('wheel',e=>{
+    const {start,span}=timelineView();
+    if(!span || drag || pinch) return;
+    const width=Math.max(1,timelineBody.clientWidth);
+    const unit=e.deltaMode===1?16:e.deltaMode===2?width:1;
+    if(e.altKey||e.ctrlKey||e.metaKey){
+      e.preventDefault();
+      const delta=(e.deltaY||e.deltaX)*unit;
+      zoomTimeline(Math.exp(-clamp(delta,-240,240)*0.006),timelineFraction(e.clientX));
+    }else if(span<S.source.dur-TL_EPSILON && (Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey)){
+      e.preventDefault();
+      setTimelineView(start+(e.deltaX||e.deltaY)*unit/width*span,span);
+    }
+  },{passive:false});
+})();
+
+(function(){
+  const overview=$('tlOverview');
+  let drag=null;
+  overview.addEventListener('pointerdown',e=>{
+    const view=timelineView(), dur=S.source.dur;
+    if(e.button!==0 || drag || dur-view.span<TL_EPSILON) return;
+    const rect=overview.getBoundingClientRect();
+    const viewport=$('tlViewport').getBoundingClientRect();
+    const width=Math.max(1,rect.width);
+    if(e.clientX<viewport.left || e.clientX>viewport.right){
+      setTimelineView((e.clientX-rect.left)/width*dur-view.span/2,view.span);
+    }
+    drag={id:e.pointerId,x:e.clientX,width,start:timelineView().start,span:view.span};
+    overview.classList.add('grabbing');
+    overview.focus({preventScroll:true});
+    try{ overview.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  });
+  overview.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId) return;
+    if(e.pointerType==='mouse' && e.buttons===0){ finish(e); return; }
+    setTimelineView(drag.start+(e.clientX-drag.x)/drag.width*S.source.dur,drag.span);
+  });
+  function finish(e){
+    if(e.type!=='blur' && drag?.id!==e.pointerId) return;
+    drag=null;
+    overview.classList.remove('grabbing');
+  }
+  overview.addEventListener('lostpointercapture',finish);
+  window.addEventListener('pointerup',finish);
+  window.addEventListener('pointercancel',finish);
+  window.addEventListener('blur',finish);
+  overview.addEventListener('keydown',e=>{
+    const {start,span}=timelineView();
+    const positions={ArrowLeft:start-span/8,ArrowDown:start-span/8,ArrowRight:start+span/8,ArrowUp:start+span/8,
+      PageUp:start+span,PageDown:start-span,Home:0,End:S.source.dur-span};
+    const next=positions[e.key];
+    if(typeof next!=='number') return;
+    e.preventDefault(); e.stopPropagation();
+    setTimelineView(next,span);
+  });
 })();
 
 /* ============================ 播放 ============================ */
@@ -2219,6 +2726,7 @@ function nudge(dt){
   if(!S.source.nw||!S.source.dur||S.source.noPreview) return;
   video.pause();
   video.currentTime=clamp(video.currentTime+dt,0,S.source.dur);
+  revealTimelineTime(video.currentTime);
   drawHead();
 }
 function headTick(){
@@ -2226,7 +2734,7 @@ function headTick(){
   headRaf=video.paused?0:requestAnimationFrame(headTick);
 }
 video.addEventListener('timeupdate',()=>{
-  drawTL();
+  drawHead();
   if(video.paused) return;
   const D=S.source.dur;
   if(playLoopSel && video.currentTime>=S.clip.out-0.001){ video.currentTime=S.clip.in; return; }
@@ -2237,6 +2745,7 @@ video.addEventListener('timeupdate',()=>{
 });
 video.addEventListener('play',()=>{
   $('btnPlay').textContent='⏸';
+  revealTimelineTime(video.currentTime);
   if(!headRaf) headRaf=requestAnimationFrame(headTick);
 });
 video.addEventListener('pause',()=>{
@@ -2575,7 +3084,25 @@ $('inName').addEventListener('input',()=>{
   renderCommand();
 });
 $('outName').addEventListener('focus',checkpoint);
-$('outName').addEventListener('input',()=>{ S.out.outName=$('outName').value; renderCommand(); });
+$('outName').addEventListener('input',()=>{
+  S.out[browserMode()?'browserName':'outName']=$('outName').value;
+  renderCommand();
+});
+$('outName').addEventListener('blur',()=>{
+  if(browserMode()) $('outName').value=browserOutputName(S);
+});
+for(const id of ['browserFormat','browserMute']){
+  $(id).addEventListener('change',e=>{
+    checkpoint();
+    S.out[id]=id==='browserMute'?e.target.checked:e.target.value;
+    clearBrowserResult(); syncExportUI(); renderCommand();
+  });
+}
+$('browserBitrate').addEventListener('focus',checkpoint);
+$('browserBitrate').addEventListener('input',()=>{
+  S.out.browserBitrate=$('browserBitrate').value.trim();
+  clearBrowserResult(); renderCommand();
+});
 
 /* ============================ 模式 / 方案 ============================ */
 function setMode(m){
@@ -2584,9 +3111,10 @@ function setMode(m){
   S.ui.mode=m;
   if(m==='edit'&&(!E[S.out.encId]||S.out.encId==='copy')) S.out.encId='libx264';
   syncAll();
-  toast(m==='fast'?'快速剪切：不重编码，切点贴关键帧':'精确编辑：可裁剪 / 旋转 / 缩放');
+  savePrefs();
+  if(S.source.name) toast({fast:'快速剪切：不重编码，切点贴关键帧',edit:'精确编辑：可裁剪 / 旋转 / 缩放',browser:'浏览器导出：编码后直接保存视频'}[m]);
 }
-$all('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$all('#modeSeg button, #guideModes button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('presetSel').addEventListener('change',()=>{
   const id=$('presetSel').value;
   if(id==='custom'){ S.ui.scenario='custom'; savePrefsSoon(); return; }
@@ -2636,7 +3164,7 @@ document.addEventListener('keydown',e=>{
   }
   /* 其余 ⌘/Ctrl/Alt 组合键留给浏览器（查找、切标签、缩放、菜单等） */
   if(mod||e.altKey) return;
-  if(typing||!S.source.name||document.body.classList.contains('drawer-open')) return;
+  if(typing||!S.source.name||document.body.classList.contains('drawer-open')||document.body.classList.contains('inspector-open')) return;
   /* 焦点在按钮上时保留空格的原生激活，其余字母键照常作为快捷键 */
   if(interactive&&k===' ') return;
   if(!interactive&&k===' '){ e.preventDefault(); togglePlay(); return; }
@@ -2704,10 +3232,7 @@ function openDrawer(trigger){
   drawerReturn=a&&a!==document.body?a:(trigger||$('btnDrawer'));
   document.body.classList.add('drawer-open');
   $('drawer').inert=false;
-  setTimeout(()=>{
-    if(!document.body.classList.contains('drawer-open')) return;
-    try{ $('btnDrawerClose').focus(); }catch(e){}
-  },80);
+  $('btnDrawerClose').focus({preventScroll:true});
 }
 function closeDrawer(){
   if(!document.body.classList.contains('drawer-open')) return;
@@ -2716,20 +3241,30 @@ function closeDrawer(){
   if(drawerReturn&&typeof drawerReturn.focus==='function'){ try{ drawerReturn.focus(); }catch(e){} }
 }
 $('btnDrawer').onclick=e=>openDrawer(e.currentTarget);
-$('sumWarn').onclick=e=>openDrawer(e.currentTarget);
+$('sumWarn').onclick=e=>{
+  if(!browserMode()){ openDrawer(e.currentTarget); return; }
+  const note=lastBuild.notes[0];
+  if(note){
+    setInspector(true); openGroup(note.where);
+    $('g'+cap(note.where)).scrollIntoView({block:'start',behavior:'smooth'});
+  }
+};
 $('btnDrawerClose').onclick=closeDrawer;
 $('drawerBackdrop').onclick=closeDrawer;
-$('drawer').addEventListener('keydown',e=>{
-  if(e.key!=='Tab'||!document.body.classList.contains('drawer-open')) return;
-  const f=$all('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])',$('drawer'))
-    .filter(el=>!el.disabled && el.getClientRects().length);
+function keepTabInPanel(e,panel){
+  if(e.key!=='Tab') return;
+  const f=$all('button,[href],input,select,textarea,summary,[tabindex]',panel)
+    .filter(el=>el.tabIndex>=0 && !el.disabled && !el.closest('[inert]') && el.getClientRects().length);
   if(!f.length) return;
   const first=f[0], last=f[f.length-1], a=document.activeElement;
-  const outside=!a || !$('drawer').contains(a);
+  const outside=!panel.contains(a);
   if(e.shiftKey && (a===first||outside)){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey && (a===last||outside)){ e.preventDefault(); first.focus(); }
+}
+$('drawer').addEventListener('keydown',e=>{
+  if(document.body.classList.contains('drawer-open')) keepTabInPanel(e,$('drawer'));
 });
-$('btnCopyMain').onclick=()=>doCopy(lastBuild&&lastBuild.raw,'命令已复制');
+$('btnCopyMain').onclick=()=>browserMode()?exportInBrowser():doCopy(lastBuild&&lastBuild.raw,'命令已复制');
 $('btnCopy').onclick=()=>doCopy(lastBuild&&lastBuild.raw,'命令已复制');
 $('btnCopyOne').onclick=()=>doCopy(lastBuild&&lastBuild.rawOne,'已复制为单行');
 $('platSeg').onclick=e=>{
@@ -2752,13 +3287,45 @@ document.addEventListener('click',e=>{
 });
 
 /* ============================ 侧栏 / 帮助 / 分组 ============================ */
+let inspectorReturn=null;
+function syncInspectorUI(){
+  const panel=$('inspector');
+  const open=compactInspector.matches && document.body.classList.contains('inspector-open');
+  panel.inert=!S.source.name || (compactInspector.matches && !open);
+  $('btnInspector').setAttribute('aria-expanded',String(open));
+  if(open){
+    panel.setAttribute('role','dialog');
+    panel.setAttribute('aria-modal','true');
+  }else{
+    panel.removeAttribute('role');
+    panel.removeAttribute('aria-modal');
+  }
+}
 function setInspector(on){
-  document.body.classList.toggle('inspector-open',!!on);
-  $('btnInspector').setAttribute('aria-expanded',String(!!on));
+  const wasOpen=document.body.classList.contains('inspector-open');
+  const open=!!on && compactInspector.matches;
+  if(open && !wasOpen) inspectorReturn=document.activeElement;
+  document.body.classList.toggle('inspector-open',open);
+  syncInspectorUI();
+  if(open && !wasOpen) $('btnInspClose').focus({preventScroll:true});
+  else if(!open && wasOpen){
+    const fallback=compactInspector.matches?$('btnInspector'):$('gClip').querySelector('.ghead');
+    const trigger=inspectorReturn && inspectorReturn!==document.body && inspectorReturn.getClientRects().length
+      ? inspectorReturn : fallback;
+    trigger.focus({preventScroll:true});
+    inspectorReturn=null;
+  }
 }
 $('btnInspector').onclick=()=>setInspector(!document.body.classList.contains('inspector-open'));
 $('btnInspClose').onclick=()=>setInspector(false);
 $('inspectorBackdrop').onclick=()=>setInspector(false);
+$('inspector').addEventListener('keydown',e=>{
+  if(document.body.classList.contains('inspector-open')) keepTabInPanel(e,$('inspector'));
+});
+compactInspector.addEventListener('change',()=>{
+  if(compactInspector.matches && $('inspector').contains(document.activeElement)) $('btnInspector').focus();
+  setInspector(false);
+});
 $('btnHelp').onclick=e=>{ e.stopPropagation(); $('helpPop').hidden=!$('helpPop').hidden; };
 document.addEventListener('click',e=>{
   if($('helpPop').hidden) return;
@@ -2775,10 +3342,7 @@ $('btnRedo').onclick=redo;
 
 /* ============================ 文件载入 ============================ */
 $('fileChip').onclick=()=>$('fileInput').click();
-$('drop').onclick=()=>$('fileInput').click();
-$('drop').addEventListener('keydown',e=>{
-  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('fileInput').click(); }
-});
+$('btnOpenVideo').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{ loadFile(e.target.files[0]); e.target.value=''; };
 (function(){
   const veil=$('veil');
@@ -2835,10 +3399,15 @@ function ensureDefaults(){
   S.out.scaleH=Math.max(16,Math.round(num(S.out.scaleH,1080)));
   S.out.scaleW=Math.max(16,Math.round(num(S.out.scaleW,1920)));
   S.out.scaleFit=Math.max(16,Math.round(num(S.out.scaleFit,1080)));
-  if(S.ui.mode!=='fast'&&S.ui.mode!=='edit') S.ui.mode='edit';
+  if(!Object.keys(MODES).includes(S.ui.mode)) S.ui.mode='edit';
+  if(browserMode()&&!canUseBrowserExport()) S.ui.mode='edit';
+  if(!Object.keys(BROWSER_FORMATS).includes(S.out.browserFormat)) S.out.browserFormat='avc';
+  if(typeof S.out.browserBitrate!=='string') S.out.browserBitrate='';
+  S.out.browserMute=S.out.browserMute===true;
 }
 function init(){
   initEncoders();
+  if(canUseBrowserExport()) S.ui.mode='browser';
   loadPrefs();
   ensureDefaults();
   const first=autoOutName('input.mp4',S.out.cont);
@@ -2846,9 +3415,9 @@ function init(){
   syncAll();
   buildStrip();
   if(!S.source.name){ clearHistory(); }
-  window.addEventListener('resize',()=>{ layout(); drawTL(); });
+  window.addEventListener('resize',()=>{ layout(); ticks(); drawTL(); });
   if(window.ResizeObserver) new ResizeObserver(()=>{ layout(); }).observe($('stageFit'));
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePrefsSoon(); });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePrefs(); });
 }
 init();
 </script>
